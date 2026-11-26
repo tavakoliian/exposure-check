@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Browser Exposure Inspector</title>
+<link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+<header>
+  <h1>بازرس اطلاعات ارسالی و قابل‌مشاهده‌ی مرورگر</h1>
+  <div class="bar">
+    <button id="export">خروجی ایمن (پیش‌نمایش)</button>
+    <span class="dim">پیش‌فرض فقط نتیجه‌ها و پوشش را می‌دهد؛ داده‌های شناسایی‌کننده را باید جدا انتخاب کنید.</span>
+    <span id="status" class="dim"></span>
+  </div>
+</header>
+<nav id="tabs">
+  <button data-tab="summary" class="on">خلاصه و تحلیل</button>
+  <button data-tab="network">شبکه (IP/TLS/WebRTC/DNS)</button>
+  <button data-tab="client">جاوااسکریپت و اثرانگشت</button>
+  <button data-tab="monitor">پایش زنده‌ی درخواست‌ها</button>
+  <button data-tab="spoof">جعل اطلاعات (آمریکا)</button>
+  <button data-tab="limits">آنچه دیده نمی‌شود</button>
+</nav>
+<main>
+  <section class="tab" id="tab-summary">
+    <div id="keyfacts"></div>
+    <h2>تحلیل ناهمخوانی‌ها</h2>
+    <p class="note">بعد از اجرای آزمون‌های شبکه‌ای، نتیجه‌ی مقایسه‌ی داده‌ها اینجا می‌آید. این‌ها نشانه‌ی احتمالی‌اند، نه اثبات.</p>
+    <ul id="findings" class="findings"></ul>
+  </section>
+
+  <section class="tab" id="tab-network" hidden>
+    <div class="card warn-box">
+      <h3>آزمون‌های بیرونی (اختیاری)</h3>
+      <p>برای دیدن IP عمومی، JA3/JA4 و اثرانگشت HTTP/2، WebRTC و DNS، افزونه باید به سرویس‌های زیر درخواست بزند و آن‌ها IP و اثرانگشت شما را می‌بینند:
+      <span dir="ltr">Cloudflare (cdn-cgi/trace)، ipify، ipwho.is، tls.peet.ws، httpbin.org، Google STUN، bash.ws</span>.
+      درخواست‌ها بدون کوکی ارسال می‌شوند.</p>
+      <label><input type="checkbox" id="consent"> قبول دارم</label>
+      <button id="runProbes" disabled>اجرای آزمون‌های شبکه</button>
+    </div>
+    <div class="card">
+      <h3>آزمون‌های نیازمند مجوز</h3>
+      <button id="btnGeo">موقعیت دقیق (Geolocation)</button>
+      <button id="btnMedia">مجوز دوربین/میکروفون (برچسب دستگاه‌ها)</button>
+      <button id="btnFonts">فهرست فونت‌های سیستم</button>
+      <p class="note">Geolocation ممکن است Chrome را به سرویس موقعیت‌یابی (مثلاً گوگل) وصل کند. پس از دادن مجوز دوربین/میکروفون، آزمون شبکه را دوباره اجرا کنید تا IP محلی WebRTC هم دیده شود.</p>
+    </div>
+    <div id="netOut"></div>
+  </section>
+
+  <section class="tab" id="tab-client" hidden>
+    <button id="refreshClient">جمع‌آوری مجدد</button>
+    <p class="note">این داده‌ها در صفحه‌ی خود افزونه خوانده می‌شوند (secure context). سایت‌ها ممکن است مقادیر کمی متفاوت ببینند، مثلاً اندازه‌ی پنجره، یا دسترسی بسته به Permissions-Policy.</p>
+    <div id="clientOut"></div>
+  </section>
+
+  <section class="tab" id="tab-monitor" hidden>
+    <div class="card warn-box">
+      <h3>جلسه‌ی ثبت درخواست‌ها (اختیاری)</h3>
+      <p>ثبت پیش‌فرض خاموش است. با شروع، فقط متادیتای کمینه (مبدأ، متد، نوع، وضعیت، زمان) در حافظه‌ی جلسه‌ی افزونه ذخیره می‌شود. مسیر، پرس‌وجو، fragment، هدر، کوکی، بدنه، نام فایل و IP ثبت نمی‌شوند. شروع جلسه‌ی جدید رکوردهای قبلی را پاک می‌کند.</p>
+      <p class="note">در حالت «سایت»، درخواست‌های همان میزبان و درخواست‌هایی که از آن سایت آغاز شده‌اند ثبت می‌شوند. در حالت «تب»، فقط درخواست‌های همان تب.</p>
+      <div class="bar">
+        <label>محدوده:
+          <select id="capScopeType">
+            <option value="site">سایت (میزبان دقیق)</option>
+            <option value="tab">یک تب</option>
+          </select>
+        </label>
+        <input id="capSite" dir="ltr" placeholder="example.com" autocomplete="off">
+        <select id="capTab" hidden></select>
+        <button id="capRefreshTabs" hidden>بازخوانی تب‌ها</button>
+        <label>مدت:
+          <select id="capDuration">
+            <option value="5">۵ دقیقه</option>
+            <option value="15">۱۵ دقیقه</option>
+            <option value="30" selected>۳۰ دقیقه</option>
+            <option value="60">۶۰ دقیقه</option>
+          </select>
+        </label>
+        <button id="capStart">شروع ثبت</button>
+        <button id="capPause" disabled>توقف موقت</button>
+        <button id="capStop" disabled>پایان ثبت</button>
+      </div>
+      <p id="capState" class="dim"></p>
+    </div>
+    <div class="bar">
+      <input id="filter" placeholder="فیلتر: مبدأ، متد، نوع، وضعیت" dir="ltr">
+      <button id="clear">پاک‌کردن لاگ</button>
+      <span id="count" class="dim"></span>
+    </div>
+    <div class="split">
+      <div class="tblwrap">
+        <table class="grid" dir="ltr">
+          <thead><tr><th>Time</th><th>Method</th><th>Status</th><th>Type</th><th>Origin</th><th>Initiator</th><th></th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div id="detail" class="detail" dir="ltr"></div>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-spoof" hidden>
+    <div class="card warn-box">
+      <h3>پروفایل «آمریکا»</h3>
+      <p>با فعال‌شدن، در صفحات وب این موارد جعل می‌شود: زبان (en-US)، منطقه‌ی زمانی و ساعت محلی، Intl و فرمت‌ها، Geolocation، اندازه‌ی صفحه‌نمایش، تعداد هسته و حافظه، رندرر WebGL، نویز Canvas و Audio، صداهای TTS، چیدمان کیبورد، Network Information، سازنده‌ی Date و setterها، و هدر <span dir="ltr">Accept-Language</span> در همه‌ی درخواست‌ها.</p>
+      <p><b>IP، DNS و اثرانگشت TLS با این دکمه عوض نمی‌شوند.</b> بدون پروکسی/VPN آمریکایی، سایت‌ها IP واقعی شما را کنار زبان و ساعت آمریکایی می‌بینند. این تناقض خودش مشکوک است و بعضی سایت‌ها آن را با captcha یا مسدودسازی جواب می‌دهند.</p>
+      <p><label><input type="checkbox" id="spEnable"> فعال‌سازی پروفایل آمریکا</label></p>
+      <p><label>شهر/منطقه‌ی زمانی:
+        <select id="spPreset">
+          <option value="ny">New York — America/New_York</option>
+          <option value="chi">Chicago — America/Chicago</option>
+          <option value="den">Denver — America/Denver</option>
+          <option value="la">Los Angeles — America/Los_Angeles</option>
+          <option value="phx">Phoenix — America/Phoenix (بدون DST)</option>
+          <option value="anc">Anchorage — America/Anchorage</option>
+          <option value="hnl">Honolulu — Pacific/Honolulu</option>
+        </select></label></p>
+      <p><label><input type="checkbox" id="spWebrtc" checked> جلوگیری از نشت IP از طریق WebRTC (ممکن است تماس تصویری را مختل کند)</label></p>
+      <p><label><input type="checkbox" id="spStrict"> حالت سخت‌گیرانه: جعل داخل Web Workerها (آزمایشی؛ ممکن است بعضی سایت‌ها را خراب کند)</label></p>
+      <fieldset>
+        <legend>پروکسی (اختیاری، برای تغییر واقعی IP)</legend>
+        <p><label><input type="checkbox" id="spProxyOn"> همه‌ی ترافیک مرورگر از این پروکسی عبور کند</label></p>
+        <p dir="ltr"><select id="spScheme"><option>https</option><option>http</option><option>socks5</option></select>
+          <input id="spHost" placeholder="proxy host (US)"> <input id="spPort" placeholder="port"></p>
+        <p dir="ltr"><input id="spUser" placeholder="username (optional)" autocomplete="off"> <input id="spPass" type="password" placeholder="password" autocomplete="off"></p>
+        <p class="note">اعتبارنامه فقط در حافظه‌ی نشست افزونه نگه داشته می‌شود و در storage.local یا sync ذخیره نمی‌شود؛ با غیرفعال‌ کردن پروکسی، تغییر endpoint، پاک‌کردن اعتبارنامه، یا بستن/راه‌اندازی مجدد مرورگر پاک می‌شود. رمز در فیلد فرم باقی نمی‌ماند و با هر «اعمال» دوباره لازم است. پروکسی HTTPS ترجیح دارد؛ ارسال اعتبارنامه روی پروکسی HTTP رمزگذاری‌نشده مجاز نیست و پروکسی HTTP فقط بدون رمز پشتیبانی می‌شود (لینک پروکسی در این حالت رمزگذاری نشده است). Chrome از احراز هویت SOCKS5 پشتیبانی نمی‌کند. SOCKS4 عمداً حذف شد، چون Chrome با آن DNS را روی سیستم خودتان حل می‌کند و ریجن لو می‌رود. صاحب پروکسی همه‌ی ترافیک HTTP شما را می‌بیند و اگر پروکسی قطع شود Chrome به‌جای اتصال مستقیم خطا می‌دهد، ولی با غیرفعال‌شدن افزونه اتصال مستقیم برمی‌گردد.</p>
+        <p id="spAuthState" class="note"></p>
+      </fieldset>
+      <p><button id="spApply">اعمال تغییرات</button> <button id="spForgetCreds">پاک‌کردن اعتبارنامه‌ی نشست</button> <button id="spMatch">هماهنگ‌سازی با IP پروکسی</button> <button id="spClear">پاک‌سازی کوکی/کش/ذخیره‌سازی</button> <button id="spTest">تست خودکار روی یک صفحه‌ی واقعی (example.com)</button></p>
+      <p class="note">اسکریپت فقط روی تب‌های جدید یا ریلودشده اثر می‌گذارد. این داشبورد همیشه مقادیر واقعی را نشان می‌دهد. برای دیدن آنچه سایت‌ها می‌بینند، یک تب عادی باز کنید و مثلاً browserleaks.com یا coveryourtracks.eff.org را تست کنید.</p>
+    </div>
+    <ul id="spStatus" class="findings"></ul>
+  </section>
+
+  <section class="tab" id="tab-limits" hidden>
+    <div id="limitsOut"></div>
+  </section>
+</main>
+<dialog id="exportDialog" class="export-dialog">
+  <h2>خروجی گزارش</h2>
+  <p class="note">خروجی پیش‌فرض «ایمن» است: اعتبارنامه، کوکی و توکن، مختصات دقیق، آدرس IP خام، هش‌های اثرانگشت، برچسب دستگاه، و URL کامل را ندارد. فقط گروه‌هایی را انتخاب کنید که برای اشتراک‌گذاری تشخیصی لازم‌اند. پیش‌نمایش، همان JSONی است که دانلود می‌شود.</p>
+  <fieldset>
+    <legend>گروه‌های حساس (پیش‌فرض هیچ‌کدام)</legend>
+    <div class="export-groups">
+      <label><input type="checkbox" id="expRecords"> درخواست‌های ثبت‌شده (مبدأ، متد، نوع، وضعیت، زمان)</label>
+      <label><input type="checkbox" id="expLocation"> مکان دقیق و مختصات جغرافیایی</label>
+      <label><input type="checkbox" id="expNetwork"> آدرس‌های IP خام (وب، WebRTC، DNS)</label>
+      <label><input type="checkbox" id="expFingerprints"> هش‌های اثرانگشت (Canvas، Audio، WebGL، TLS)</label>
+      <label><input type="checkbox" id="expLabels"> مشخصات و برچسب دستگاه (UA، صفحه‌نمایش، فونت، صدا، دستگاه‌های رسانه)</label>
+    </div>
+  </fieldset>
+  <p id="exportSelection" class="dim"></p>
+  <pre id="exportPreview" dir="ltr"></pre>
+  <div class="bar">
+    <button id="exportDownload">دانلود JSON</button>
+    <button id="exportCopy">کپی</button>
+    <button id="exportClose">بستن</button>
+  </div>
+</dialog>
+<script src="export.js"></script>
+<script src="dashboard.js"></script>
+</body>
+</html>
