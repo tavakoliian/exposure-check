@@ -1,0 +1,44 @@
+:root{--bg:#fafafa;--fg:#1c1c1e;--card:#fff;--bd:#d9d9de;--dim:#6b6b73;--acc:#2457d6;--ok:#1a7f37;--warn:#b35900;--bad:#c62828;--sel:#e8efff}
+@media (prefers-color-scheme:dark){:root{--bg:#161618;--fg:#ececf0;--card:#202024;--bd:#3a3a40;--dim:#9a9aa5;--acc:#7aa2ff;--ok:#4cc26a;--warn:#f0a040;--bad:#ff6b6b;--sel:#27304a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.6 system-ui,"Segoe UI",Tahoma,Vazirmatn,sans-serif}
+header,nav,main{padding:10px 18px}
+h1{font-size:18px;margin:0 0 6px}h2{font-size:16px}h3{font-size:14px;margin:0 0 6px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:6px 0}
+nav{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--bd)}
+button{background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:6px;padding:5px 12px;cursor:pointer;font:inherit}
+button:hover:not(:disabled){border-color:var(--acc)}button:disabled{opacity:.5;cursor:not-allowed}
+nav button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+input[type=text],input:not([type]),input[type=password]{background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:6px;padding:5px 8px;min-width:280px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:10px 14px;margin:10px 0}
+.warn-box{border-color:var(--warn)}
+.note,.dim{color:var(--dim)}.note{font-size:12.5px}
+table.kv{width:100%;border-collapse:collapse}
+table.kv th{text-align:start;vertical-align:top;width:230px;font-weight:600;padding:3px 8px;color:var(--dim);word-break:break-word}
+table.kv td{padding:3px 8px;word-break:break-all;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px}
+table.kv tr{border-top:1px solid var(--bd)}
+pre{margin:0;white-space:pre-wrap;word-break:break-all;font-size:12px}
+.findings{list-style:none;padding:0}.findings li{padding:6px 10px;margin:4px 0;border-radius:6px;border:1px solid var(--bd);background:var(--card)}
+.l-ok{border-inline-start:4px solid var(--ok)!important}.l-warn{border-inline-start:4px solid var(--warn)!important}.l-info{border-inline-start:4px solid var(--acc)!important}
+.split{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:12px;align-items:start}
+@media(max-width:1000px){.split{grid-template-columns:1fr}}
+.tblwrap{max-height:70vh;overflow:auto;border:1px solid var(--bd);border-radius:8px;background:var(--card)}
+table.grid{width:100%;border-collapse:collapse;font-size:12px;font-family:ui-monospace,Menlo,Consolas,monospace}
+table.grid th{position:sticky;top:0;background:var(--card);text-align:left;padding:4px 6px;border-bottom:1px solid var(--bd)}
+table.grid td{padding:3px 6px;border-bottom:1px solid var(--bd);white-space:nowrap;max-width:420px;overflow:hidden;text-overflow:ellipsis}
+table.grid tr.sel{background:var(--sel)}table.grid tbody tr{cursor:pointer}
+.s2{color:var(--ok)}.s3{color:var(--acc)}.s4,.s5,.serr{color:var(--bad)}
+.chip{display:inline-block;border:1px solid var(--bd);border-radius:10px;padding:0 6px;margin-inline-end:4px;font-size:11px;color:var(--dim)}
+.detail{max-height:70vh;overflow:auto;border:1px solid var(--bd);border-radius:8px;padding:8px;background:var(--card)}
+.detail h4{margin:10px 0 4px}
+ul.lim li{margin:6px 0}
+
+select{background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:6px;padding:4px 8px;font:inherit}
+#spPort{min-width:80px;width:90px}fieldset{border:1px solid var(--bd);border-radius:8px;margin:8px 0}
+dialog.export-dialog{width:min(980px,95vw);max-height:90vh;overflow:auto;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--fg);padding:16px}
+dialog.export-dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog.export-dialog.has-sensitive{border-color:var(--warn)}
+.export-groups{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px}
+@media(max-width:760px){.export-groups{grid-template-columns:1fr}}
+#exportPreview{max-height:45vh;overflow:auto;border:1px solid var(--bd);border-radius:8px;background:var(--bg);padding:10px}
+.export-warning{color:var(--warn);font-weight:600}
